@@ -1,0 +1,16 @@
+{
+  "documents": [
+    {"id":"pool","name":"Connection pools","content":"The orders service uses a database connection pool. Increase pool capacity only after checking database limits."},
+    {"id":"deploy","name":"Deployments","content":"A deployment records a commit SHA and environment. Compare deployment timestamps with request latency."},
+    {"id":"cache","name":"Cache","content":"Catalog caches product descriptions for sixty seconds. A cache miss reads the catalog database."},
+    {"id":"jobs","name":"Background jobs","content":"The worker retries failed jobs three times with exponential backoff."},
+    {"id":"traces","name":"Tracing","content":"A trace contains spans. Parent span identifiers connect operations across services."}
+  ],
+  "questions": [
+    {"question":"What limits database connection pool capacity?","relevant":["pool"],"facts":["database limits"],"citations":["pool"]},
+    {"question":"How do deployment timestamps relate to latency?","relevant":["deploy"],"facts":["deployment timestamps"],"citations":["deploy"]},
+    {"question":"How long does catalog cache product descriptions?","relevant":["cache"],"facts":["sixty seconds"],"citations":["cache"]},
+    {"question":"How often does the worker retry failed jobs?","relevant":["jobs"],"facts":["three times"],"citations":["jobs"]},
+    {"question":"What connects parent spans across services?","relevant":["traces"],"facts":["Parent span identifiers"],"citations":["traces"]}
+  ]
+}

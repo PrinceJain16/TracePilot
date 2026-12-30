@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: tracepilot
+      POSTGRES_USER: tracepilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tracepilot_dev}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U tracepilot -d tracepilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.3
+    environment:
+      CLICKHOUSE_USER: tracepilot
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-tracepilot_dev}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes: [clickhouse_data:/var/lib/clickhouse]
+    healthcheck:
+      test: ["CMD-SHELL","clickhouse-client --user tracepilot --password \"$$CLICKHOUSE_PASSWORD\" --query 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  knowledge:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/knowledge.Dockerfile
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-local}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-local}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    environment:
+      DATABASE_URL: postgresql://tracepilot:${POSTGRES_PASSWORD:-tracepilot_dev}@postgres:5432/tracepilot
+      REDIS_URL: redis://redis:6379
+      CLICKHOUSE_URL: http://clickhouse:8123/
+      CLICKHOUSE_USER: tracepilot
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-tracepilot_dev}
+      KNOWLEDGE_URL: http://knowledge:8001
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      NODE_ENV: development
+      ENABLE_DOCKER_VALIDATION: "false"
+      HOST: 0.0.0.0
+      SLOW_REQUEST_MS: ${SLOW_REQUEST_MS:-1000}
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      clickhouse: {condition: service_healthy}
+      knowledge: {condition: service_started}
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    ports: ["127.0.0.1:5173:80"]
+    depends_on: [api]
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    profiles: [telemetry]
+    command: ["--config=/etc/otel/config.yml"]
+    volumes: ["./infrastructure/otel/collector.yml:/etc/otel/config.yml:ro"]
+    environment:
+      TRACEPILOT_PROJECT_ID: ${TRACEPILOT_PROJECT_ID:-}
+      TRACEPILOT_API_KEY: ${TRACEPILOT_API_KEY:-}
+    ports: ["127.0.0.1:4317:4317","127.0.0.1:4318:4318"]
+    depends_on: [api]
+volumes:
+  postgres_data:
+  redis_data:
+  clickhouse_data:

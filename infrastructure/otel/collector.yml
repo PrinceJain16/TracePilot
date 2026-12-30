@@ -1,0 +1,29 @@
+receivers:
+  otlp:
+    protocols:
+      grpc: {endpoint: "0.0.0.0:4317"}
+      http: {endpoint: "0.0.0.0:4318"}
+processors:
+  batch:
+    send_batch_size: 500
+exporters:
+  otlphttp/tracepilot:
+    endpoint: http://api:3001/api/otlp
+    encoding: json
+    headers:
+      Authorization: "Bearer ${env:TRACEPILOT_API_KEY}"
+      X-TracePilot-Project: "${env:TRACEPILOT_PROJECT_ID}"
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/tracepilot]
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/tracepilot]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/tracepilot]

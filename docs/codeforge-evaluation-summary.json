@@ -1,0 +1,30 @@
+{
+  "questions": 4,
+  "allExpectedCitations": true,
+  "retrievalMs": [
+    699,
+    541,
+    492,
+    866
+  ],
+  "modes": {
+    "keyword": {
+      "precisionAt3": 0.583,
+      "recallAt3": 0.538,
+      "meanReciprocalRank": 0.583,
+      "meanRankingMs": 0.014
+    },
+    "semantic": {
+      "precisionAt3": 0.333,
+      "recallAt3": 0.246,
+      "meanReciprocalRank": 0.583,
+      "meanRankingMs": 0.005
+    },
+    "hybrid": {
+      "precisionAt3": 0.667,
+      "recallAt3": 0.574,
+      "meanReciprocalRank": 0.708,
+      "meanRankingMs": 0.533
+    }
+  }
+}
